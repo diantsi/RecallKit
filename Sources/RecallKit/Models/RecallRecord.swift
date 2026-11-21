@@ -7,8 +7,28 @@
 
 import Foundation
 
-public struct RecallRecord {
+public struct RecallRecord: Sendable {
     let id: UUID
-    var lastReviewDate: Date
+    var nRepetitions: Int
+    var interval: Int
+    var easeFactor: Double
+    var lastReviewDate: Date?
     var nextReviewDate: Date
+
+    init(
+        id: UUID,
+        nRepetitions: Int = 0,
+        interval: Int = 1,
+        easeFactor: Double = 2.5,
+        lastReviewDate: Date? = nil,
+        nextReviewDate: Date = .now
+    ) {
+        self.id = id
+        self.nRepetitions = nRepetitions
+        self.interval = interval
+        self.easeFactor = easeFactor
+        self.lastReviewDate = lastReviewDate
+        self.nextReviewDate = nextReviewDate
+    }
+
 }

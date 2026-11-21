@@ -6,5 +6,5 @@
 //
 
 public protocol RecallAlgorithm {
-    func schedule(revord: RecallRecord) -> RecallRecord
+    func schedule(record: RecallRecord, easeScore: EaseScore) -> RecallRecord
 }

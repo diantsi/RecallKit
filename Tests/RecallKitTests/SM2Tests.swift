@@ -1,0 +1,67 @@
+import Foundation
+//
+//  SM2Tests.swift
+//  RecallKit
+//
+//  Created by Діана Цісарук on 21.11.2026.
+//
+import Testing
+
+@testable import RecallKit
+
+@Suite
+struct SM2Tests {
+
+    let algorithm = SM2Algorithm()
+    let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+
+    @Test("test successful answears progresion")
+    func testAlgorithm() {
+        var record = RecallRecord(id: UUID(), nextReviewDate: baseDate)
+
+        record.lastReviewDate = baseDate
+        record = algorithm.schedule(record: record, easeScore: .perfect)
+        #expect(record.nRepetitions == 1)
+        #expect(record.interval == 1)
+
+        let day1 = Calendar.current.date(
+            byAdding: .day,
+            value: 1,
+            to: baseDate
+        )!
+        record.lastReviewDate = day1
+        record = algorithm.schedule(record: record, easeScore: .perfect)
+        #expect(record.nRepetitions == 2)
+        #expect(record.interval == 6)
+
+        let day7 = Calendar.current.date(
+            byAdding: .day,
+            value: 6,
+            to: baseDate
+        )!
+        record.lastReviewDate = day7
+        record = algorithm.schedule(record: record, easeScore: .perfect)
+        #expect(record.nRepetitions == 3)
+        #expect(record.interval == 17)
+    }
+
+    @Test("reset on failure")
+    func resetOnFailure() {
+        let learnedRecord = RecallRecord(
+            id: UUID(),
+            nRepetitions: 4,
+            interval: 20,
+            easeFactor: 2.5,
+            lastReviewDate: baseDate
+        )
+
+        let updated = algorithm.schedule(
+            record: learnedRecord,
+            easeScore: .failure
+        )
+
+        #expect(updated.nRepetitions == 0)
+        #expect(updated.interval == 1)
+        #expect(updated.easeFactor < 2.5)
+    }
+}
