@@ -7,16 +7,16 @@
 
 import Foundation
 
-public struct RecallRecord: Sendable {
-    let id: UUID
-    var nRepetitions: Int
-    var interval: Int
-    var easeFactor: Double
-    var lastReviewDate: Date?
-    var nextReviewDate: Date
+public struct RecallRecord: Sendable, Codable, Hashable, Identifiable {
+    public let id: UUID
+    public var nRepetitions: Int
+    public var interval: Int
+    public var easeFactor: Double
+    public var lastReviewDate: Date?
+    public var nextReviewDate: Date
 
-    init(
-        id: UUID,
+    public init(
+        id: UUID = UUID(),
         nRepetitions: Int = 0,
         interval: Int = 1,
         easeFactor: Double = 2.5,
@@ -32,3 +32,26 @@ public struct RecallRecord: Sendable {
     }
 
 }
+
+
+extension Collection where Element == RecallRecord {
+    
+    func sortedByDueDate() -> [RecallRecord] {
+        sorted {
+            if $0.nextReviewDate != $1.nextReviewDate {
+                return $0.nextReviewDate < $1.nextReviewDate
+            }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+    }
+
+    func due(at date: Date, limit: Int) -> [RecallRecord] {
+        guard limit > 0 else { return [] }
+        return Array(
+            filter { $0.nextReviewDate <= date }
+                .sortedByDueDate()
+                .prefix(limit)
+        )
+    }
+}
+
