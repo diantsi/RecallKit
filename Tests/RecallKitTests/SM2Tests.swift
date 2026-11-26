@@ -17,7 +17,7 @@ struct SM2Tests {
 
     @Test("test successful answears progresion")
     func testAlgorithm() {
-        var record = RecallRecord(id: UUID(), nextReviewDate: baseDate)
+        var record = RecallRecord(nextReviewDate: baseDate)
 
         record.lastReviewDate = baseDate
         record = algorithm.schedule(record: record, easeScore: .perfect)
@@ -48,7 +48,6 @@ struct SM2Tests {
     @Test("reset on failure")
     func resetOnFailure() {
         let learnedRecord = RecallRecord(
-            id: UUID(),
             nRepetitions: 4,
             interval: 20,
             easeFactor: 2.5,

@@ -8,7 +8,7 @@
 import Foundation
 
 public struct RecallRecord: Sendable, Codable, Hashable, Identifiable {
-    public let id: UUID
+    public let id: String
     public var nRepetitions: Int
     public var interval: Int
     public var easeFactor: Double
@@ -16,7 +16,7 @@ public struct RecallRecord: Sendable, Codable, Hashable, Identifiable {
     public var nextReviewDate: Date
 
     public init(
-        id: UUID = UUID(),
+        id: String = UUID().uuidString,
         nRepetitions: Int = 0,
         interval: Int = 1,
         easeFactor: Double = 2.5,
@@ -41,7 +41,7 @@ extension Collection where Element == RecallRecord {
             if $0.nextReviewDate != $1.nextReviewDate {
                 return $0.nextReviewDate < $1.nextReviewDate
             }
-            return $0.id.uuidString < $1.id.uuidString
+            return $0.id < $1.id
         }
     }
 

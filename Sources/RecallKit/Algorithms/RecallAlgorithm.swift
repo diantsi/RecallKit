@@ -5,6 +5,6 @@
 //  Created by Діана Цісарук on 21.11.2026.
 //
 
-public protocol RecallAlgorithm {
+public protocol RecallAlgorithm: Sendable {
     func schedule(record: RecallRecord, easeScore: EaseScore) -> RecallRecord
 }

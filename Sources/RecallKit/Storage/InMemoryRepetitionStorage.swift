@@ -9,7 +9,7 @@ import Foundation
 
 public actor InMemoryRepetitionStorage: RepetitionStorage {
 
-    private var records: [UUID: RecallRecord]
+    private var records: [String: RecallRecord]
 
     public init(initialRecords: [RecallRecord] = []) {
         self.records = Dictionary(
@@ -18,7 +18,7 @@ public actor InMemoryRepetitionStorage: RepetitionStorage {
         )
     }
 
-    public func record(id: UUID) async throws -> RecallRecord? {
+    public func record(id: String) async throws -> RecallRecord? {
         records[id]
     }
 
@@ -40,7 +40,7 @@ public actor InMemoryRepetitionStorage: RepetitionStorage {
         records.values.due(at: date, limit: limit)
     }
 
-    public func delete(id: UUID) async throws {
+    public func delete(id: String) async throws {
         records[id] = nil
     }
 

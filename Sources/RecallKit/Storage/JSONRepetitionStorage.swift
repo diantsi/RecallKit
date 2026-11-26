@@ -11,7 +11,7 @@ public actor JSONRepetitionStorage: RepetitionStorage {
 
     public nonisolated let fileURL: URL
 
-    private var cache: [UUID: RecallRecord]?
+    private var cache: [String: RecallRecord]?
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
@@ -31,7 +31,7 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         )
     }
 
-    public func record(id: UUID) async throws -> RecallRecord? {
+    public func record(id: String) async throws -> RecallRecord? {
         let loadedRecords = try load()
         return loadedRecords[id]
     }
@@ -59,7 +59,7 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         try load().values.due(at: date, limit: limit)
     }
 
-    public func delete(id: UUID) async throws {
+    public func delete(id: String) async throws {
         var records = try load()
         records[id] = nil
         try update(records)
@@ -71,7 +71,7 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         try update(records)
     }
 
-    private func load() throws -> [UUID: RecallRecord] {
+    private func load() throws -> [String: RecallRecord] {
         if let cache {
             return cache
         }
@@ -91,12 +91,12 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         return records
     }
 
-    private func update(_ records: [UUID: RecallRecord]) throws {
+    private func update(_ records: [String: RecallRecord]) throws {
         try write(records)
         cache = records
     }
 
-    private func write(_ records: [UUID: RecallRecord]) throws {
+    private func write(_ records: [String: RecallRecord]) throws {
         let newRecords = records.values.sortedByDueDate()
         let encoder = JSONEncoder()
         let data = try encoder.encode(newRecords)
