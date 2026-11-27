@@ -30,12 +30,9 @@ public struct RecallRecord: Sendable, Codable, Hashable, Identifiable {
         self.lastReviewDate = lastReviewDate
         self.nextReviewDate = nextReviewDate
     }
-
 }
 
-
 extension Collection where Element == RecallRecord {
-    
     func sortedByDueDate() -> [RecallRecord] {
         sorted {
             if $0.nextReviewDate != $1.nextReviewDate {
@@ -54,4 +51,3 @@ extension Collection where Element == RecallRecord {
         )
     }
 }
-

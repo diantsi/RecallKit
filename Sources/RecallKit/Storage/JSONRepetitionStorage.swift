@@ -8,8 +8,7 @@
 import Foundation
 
 public actor JSONRepetitionStorage: RepetitionStorage {
-
-    public nonisolated let fileURL: URL
+    nonisolated public let fileURL: URL
 
     private var cache: [String: RecallRecord]?
 
@@ -54,8 +53,7 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         try update(records)
     }
 
-    public func getDue(at date: Date, limit: Int) async throws -> [RecallRecord]
-    {
+    public func getDue(at date: Date, limit: Int) async throws -> [RecallRecord] {
         try load().values.due(at: date, limit: limit)
     }
 

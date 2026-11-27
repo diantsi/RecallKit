@@ -8,7 +8,6 @@
 import Foundation
 
 public protocol RepetitionStorage: Sendable {
-
     func record(id: String) async throws -> RecallRecord?
     func allRecords() async throws -> [RecallRecord]
     func save(record: RecallRecord) async throws
@@ -16,7 +15,6 @@ public protocol RepetitionStorage: Sendable {
     func getDue(at date: Date, limit: Int) async throws -> [RecallRecord]
     func delete(id: String) async throws
     func deleteAll() async throws
-    
 }
 
 public extension RepetitionStorage {
@@ -24,6 +22,3 @@ public extension RepetitionStorage {
         try await getDue(at: .now, limit: limit)
     }
 }
-
-
-

@@ -8,7 +8,6 @@
 import Foundation
 
 public actor InMemoryRepetitionStorage: RepetitionStorage {
-
     private var records: [String: RecallRecord]
 
     public init(initialRecords: [RecallRecord] = []) {
@@ -47,5 +46,4 @@ public actor InMemoryRepetitionStorage: RepetitionStorage {
     public func deleteAll() async throws {
         records.removeAll()
     }
-
 }
