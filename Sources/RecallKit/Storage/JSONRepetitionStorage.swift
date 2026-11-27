@@ -7,15 +7,28 @@
 
 import Foundation
 
+/// A ``RepetitionStorage`` that persists records to a JSON file.
+///
+/// The file is read on first access and cached; every change rewrites it atomically.
+/// Methods throw if the file contains invalid data or can't be written.
+/// Suits collections of up to a few thousand records.
 public actor JSONRepetitionStorage: RepetitionStorage {
+    /// The location of the JSON file.
     nonisolated public let fileURL: URL
 
     private var cache: [String: RecallRecord]?
 
+    /// Creates a storage backed by `fileURL`. The file and its directories are created on first write.
+    ///
+    /// - Parameter fileURL: The JSON file location.
     public init(fileURL: URL) {
         self.fileURL = fileURL
     }
 
+    /// Creates a storage backed by `Application Support/RecallKit/<fileName>`.
+    ///
+    /// - Parameter fileName: The JSON file name. 
+    /// - Throws: An error if the Application Support directory can't be found or created.
     public init(fileName: String = "records.json") throws {
         let appSupport = try FileManager.default.url(
             for: .applicationSupportDirectory,

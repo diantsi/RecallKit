@@ -7,22 +7,53 @@
 
 import Foundation
 
+/// The main entry point of RecallKit: tracks which items the learner should review and when.
+///
+/// The scheduler keeps one ``RecallRecord`` per item in a ``RepetitionStorage`` and plans
+/// reviews with the RecallAlgorithm. Storage errors are passed through unchanged.
+///
+/// ```swift
+/// let scheduler = RecallScheduler(storage: try JSONRepetitionStorage())
+/// try await scheduler.register(ids: deck.cards.map(\.id))
+///
+/// while let record = try await scheduler.nextDueRecord() {
+///     try await scheduler.shedule(id: record.id, score: score)
+/// }
+/// ```
+///
 public final class RecallScheduler: Sendable {
 
     private let storage: any RepetitionStorage
     private let algorithm: any RecallAlgorithm
     private let currentDate: @Sendable () -> Date
 
-    public init(
+    /// Creates a scheduler.
+    ///
+    /// - Parameters:
+    ///   - storage: Where records are kept.
+    ///   - currentDate: The clock used for new records, reviews, and due checks.
+    public convenience init(
         storage: any RepetitionStorage,
-        algorithm: any RecallAlgorithm = SM2Algorithm(),
         currentDate: @escaping @Sendable () -> Date = { .now }
+    ) {
+        self.init(storage: storage, algorithm: SM2Algorithm(), currentDate: currentDate)
+    }
+
+    init(
+        storage: any RepetitionStorage,
+        algorithm: any RecallAlgorithm,
+        currentDate: @escaping @Sendable () -> Date
     ) {
         self.storage = storage
         self.algorithm = algorithm
         self.currentDate = currentDate
     }
 
+    /// Starts tracking a new item, due immediately.
+    ///
+    /// - Parameter id: A stable identifier of your content.
+    ///   You'll get it back in due records to find the content to present.
+    /// - Throws: ``RecallSchedulerError/recordAlreadyExists(id:)`` if `id` is already registered.
     public func register(id: String) async throws {
         guard try await storage.record(id: id) == nil else {
             throw RecallSchedulerError.recordAlreadyExists(id: id)
@@ -31,6 +62,12 @@ public final class RecallScheduler: Sendable {
         try await storage.save(record: record)
     }
 
+    /// Starts tracking new items, due immediately.
+    ///
+    /// Already registered identifiers and duplicates are skipped, so it's safe to call this
+    /// on every launch to sync with your content.
+    ///
+    /// - Parameter ids: Stable identifiers of your content.
     public func register(ids: [String]) async throws {
         let knownRecords = try await storage.allRecords()
         var knownIds = Set(knownRecords.map(\.id))
@@ -43,11 +80,14 @@ public final class RecallScheduler: Sendable {
         try await storage.save(records: newRecords)
     }
     
-
+    /// Stops tracking an item and deletes its progress.
     public func remove(id: String) async throws {
         try await storage.delete(id: id)
     }
 
+    /// Returns an item's current record.
+    ///
+    /// - Throws: ``RecallSchedulerError/recordNotFound(id:)`` if `id` isn't registered.
     public func record(id: String) async throws -> RecallRecord {
         guard let record = try await storage.record(id: id) else {
             throw RecallSchedulerError.recordNotFound(id: id)
@@ -55,6 +95,10 @@ public final class RecallScheduler: Sendable {
         return record
     }
 
+    /// Clears an item's progress, as if it had just been registered.
+    ///
+    /// - Returns: The new record, due immediately.
+    /// - Throws: ``RecallSchedulerError/recordNotFound(id:)`` if `id` isn't registered.
     @discardableResult
     public func reset(id: String) async throws -> RecallRecord {
         _ = try await record(id: id)
@@ -63,23 +107,37 @@ public final class RecallScheduler: Sendable {
         return resetRecord
     }
 
+    /// Returns the items due for review now, most overdue first.
+    ///
+    /// - Parameter limit: The maximum number of records to return.
     public func dueRecords(limit: Int = 20) async throws -> [RecallRecord] {
         try await storage.getDue(at: currentDate(), limit: limit)
     }
 
+    /// Returns the most overdue item, or `nil` if nothing is due.
     public func nextDueRecord() async throws -> RecallRecord? {
         try await dueRecords(limit: 1).first
     }
 
+    /// Returns the number of items due for review now.
     public func dueCount() async throws -> Int {
         try await storage.getDue(at: currentDate(), limit: .max).count
     }
 
+    /// Returns the earliest next review date among all items, or `nil` if there are none.
+    ///
+    /// Use it to schedule a reminder. If some items are already due, the date is in the past.
     public func nextReviewDate() async throws -> Date? {
         try await storage.allRecords().map(\.nextReviewDate).min()
     }
 
-    
+    /// Records a review result and schedules the item's next review.
+    ///
+    /// - Parameters:
+    ///   - id: The identifier of the reviewed item.
+    ///   - score: How well the learner recalled the item.
+    /// - Returns: The updated record.
+    /// - Throws: ``RecallSchedulerError/recordNotFound(id:)`` if `id` isn't registered.
     @discardableResult
     public func shedule(id: String, score: EaseScore) async throws
         -> RecallRecord {
@@ -92,6 +150,5 @@ public final class RecallScheduler: Sendable {
         try await storage.save(record: updated)
         return updated
     }
-
 
 }

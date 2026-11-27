@@ -7,9 +7,13 @@
 
 import Foundation
 
+/// A ``RepetitionStorage`` that keeps records in memory, for tests and SwiftUI previews.
+///
+/// Records are lost when the instance is deallocated.
 public actor InMemoryRepetitionStorage: RepetitionStorage {
     private var records: [String: RecallRecord]
 
+    /// Creates a storage pre-filled with records. 
     public init(initialRecords: [RecallRecord] = []) {
         self.records = Dictionary(
             initialRecords.map { ($0.id, $0) },

@@ -7,7 +7,7 @@
 
 import Foundation
 
-public protocol RecallAlgorithm: Sendable {
+protocol RecallAlgorithm: Sendable {
     func schedule(
         record: RecallRecord,
         easeScore: EaseScore,

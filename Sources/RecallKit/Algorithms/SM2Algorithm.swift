@@ -6,10 +6,12 @@
 //
 import Foundation
 
-public struct SM2Algorithm: RecallAlgorithm, Sendable {
-    public init() {}
 
-    public func schedule(
+struct SM2Algorithm: RecallAlgorithm, Sendable {
+
+    init() {}
+
+    func schedule(
         record: RecallRecord,
         easeScore: EaseScore,
         reviewDate: Date
