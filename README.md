@@ -82,10 +82,17 @@ if let record = try await scheduler.nextDueRecord() {
 | `.good` | 4 | Correct answer after some hesitation | Passed |
 | `.perfect` | 5 | Correct answer recalled instantly | Passed | 
 
-- **Failed** (0–2): the repetition streak resets to 0 and the item comes back the next day.
-- **Passed** (3–5): the interval grows: 1 day after the first successful review, 6 days after the second, then the previous interval × ease factor.
-- The ease factor starts at 2.5 and never drops below 1.3. A higher ease factor means the interval grows faster.
-- **Reviewing before an item is due** with a passing score leaves its schedule unchanged. A failing score still resets the item.
+## How the algorithm works
+
+Each item keeps three values: the number of successful reviews in a row (`nRepetitions`), the current `interval` in days, and the `easeFactor` (starts at 2.5). After every review with score `q` (0–5):
+
+1. **Interval.**
+   - **Failed** (`q` < 3): the streak resets to 0 and the item comes back the next day.
+   - **Passed** (`q` ≥ 3): 1 day after the first successful review, 6 days after the second, then the previous interval × ease factor (rounded up).
+2. **Ease factor.** `EF' = EF + 0.1 − (5 − q) × (0.08 + (5 − q) × 0.02)`, never below 1.3. A perfect answer raises it by 0.1, `.hesitate` lowers it by 0.14, and a higher ease factor makes the interval grow faster.
+3. **Next review date** = review date + interval.
+
+**Reviewing before an item is due** with a passing score leaves its schedule unchanged. A failing score still resets the item.
 
 ## Scheduler methods
 
