@@ -6,8 +6,9 @@ A Swift package for spaced repetition. RecallKit tracks which items a learner sh
 
 - **SM-2 scheduling.** Review intervals grow after successful recalls and reset after failed ones.
 - **`RecallScheduler`.** One entry point to register items, fetch due items, record reviews, and reset or remove progress.
+- **Statistics.** Progress by stage (new, learning, mature) and a forecast of how many items come due each day.
 - **Built-in storage:**
-  - `JSONRepetitionStorage` persists records to a JSON file (Application Support by default). Create one instance per file and share it.
+  - `JSONRepetitionStorage` persists records to a JSON file (Application Support by default) Create one instance per file and share it.
   - `InMemoryRepetitionStorage` for tests and SwiftUI previews.
 - **Custom storage.** Conform to `RepetitionStorage` to keep records in SwiftData, Core Data, a server, etc.
 - **Swift Concurrency.** Async API, `Sendable` types, actor-based storages.
@@ -167,6 +168,36 @@ try await scheduler.remove(id: "apple")
 ```
 
 Errors thrown by the storage (e.g. a file that can't be read or written) are passed through unchanged by all methods.
+
+## Statistics
+
+### `progress()`
+
+Returns a `RecallProgress` snapshot:
+
+| Property | Meaning |
+|---|---|
+| `totalCount` | All registered items |
+| `newCount` | Never reviewed |
+| `learningCount` | Reviewed, interval shorter than 21 days (`RecallProgress.matureInterval`) |
+| `matureCount` | Interval of 21 days or more |
+| `matureFraction` | `matureCount / totalCount`, from 0 to 1, for a progress bar |
+| `dueCount` | Due right now |
+
+```swift
+let progress = try await scheduler.progress()
+ProgressView(value: progress.matureFraction)
+```
+
+### `forecast(days:calendar:)`
+
+Returns one `ReviewForecastDay` (`date`, `dueCount`) per day, starting with today. Today's count also includes overdue items. `days` defaults to 7; `calendar` (default `.current`) defines where each day starts.
+
+```swift
+for day in try await scheduler.forecast(days: 7) {
+    print(day.date.formatted(.dateTime.weekday()), day.dueCount)
+}
+```
 
 ## Storage
 

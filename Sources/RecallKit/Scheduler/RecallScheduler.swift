@@ -192,4 +192,38 @@ public final class RecallScheduler: Sendable {
             )
         }
     }
+
+    // MARK: - Statistics
+
+    /// Returns how far the learner has got: new, learning and mature items, and items due now.
+    ///
+    /// - Returns: A snapshot of the current progress.
+    /// - Throws: Any error thrown by the storage.
+    public func progress() async throws -> RecallProgress {
+        let allRecords = try await storage.allRecords()
+        return RecallProgress(records: allRecords, now: currentDate())
+    }
+
+    /// Returns how many items become due on each of the next days.
+    ///
+    /// The first element is today and also counts overdue items. Reviewing an item moves it
+    /// to a later day, so today's count goes down as the learner works through it.
+    ///
+    /// - Parameters:
+    ///   - days: The number of days to forecast, starting with today.
+    ///   - calendar: The calendar that splits due dates into days.
+    /// - Returns: One element per day, in order, or an empty array if `days` is `0` or less.
+    /// - Throws: Any error thrown by the storage.
+    public func forecast(
+        days: Int = 7,
+        calendar: Calendar = .current
+    ) async throws -> [ReviewForecastDay] {
+        let allRecords = try await storage.allRecords()
+        return ReviewForecastDay.forecast(
+            records: allRecords,
+            days: days,
+            now: currentDate(),
+            calendar: calendar
+        )
+    }
 }

@@ -1,6 +1,6 @@
 ---
 name: recallkit
-description: RecallKit is a Swift package (iOS 16+/macOS 13+) for spaced repetition with the SuperMemo SM-2 algorithm. It stores only review progress keyed by your content's string ID and tells you which items are due and when. Use it when building flashcards, vocabulary, quiz or any "review later" feature in a Swift/SwiftUI app, when code imports RecallKit or uses RecallScheduler, EaseScore, RecallRecord or RepetitionStorage, or when the user asks to schedule reviews, show due cards, or persist learning progress.
+description: RecallKit is a Swift package (iOS 16+/macOS 13+) for spaced repetition with the SuperMemo SM-2 algorithm. It stores only review progress keyed by your content's string ID and tells you which items are due and when. Use it when building flashcards, vocabulary, quiz or any "review later" feature in a Swift/SwiftUI app, when code imports RecallKit or uses RecallScheduler, EaseScore, RecallRecord or RepetitionStorage, or when the user asks to schedule reviews, show due cards, persist learning progress, or show learning progress or a review forecast.
 license: MIT
 metadata:
   version: "1.0.0"
@@ -10,7 +10,7 @@ metadata:
 
 RecallKit decides **when** each item should be reviewed. It does not store your content: every item is a `RecallRecord` linked to your data by a stable `String` ID. All work goes through one class, `RecallScheduler`.
 
-The public API is only what this file lists: `RecallScheduler`, `EaseScore`, `RecallRecord`, `RecallSchedulerError`, `RepetitionStorage`, `JSONRepetitionStorage` and `InMemoryRepetitionStorage`. Do not invent other APIs: there is no `RecallScheduler.shared` singleton, no `Card`/`Deck`/`Flashcard` type, no `review(_:)` or `answer(_:)` method (use `schedule(id:score:)`), no completion-handler or Combine variants, and no way to choose another algorithm.
+The public API is only what this file lists: `RecallScheduler`, `EaseScore`, `RecallRecord`, `RecallSchedulerError`, `RecallProgress`, `ReviewForecastDay`, `RepetitionStorage`, `JSONRepetitionStorage` and `InMemoryRepetitionStorage`. Do not invent other APIs: there is no `RecallScheduler.shared` singleton, no `Card`/`Deck`/`Flashcard` type, no `review(_:)` or `answer(_:)` method (use `schedule(id:score:)`), no completion-handler or Combine variants, no way to choose another algorithm, no `statistics()` method (use `progress()` and `forecast(days:)`), and no review history, streak, accuracy or study-time tracking (keep those in your app if you need them).
 
 ## Installation
 
@@ -71,6 +71,15 @@ init(storage: any RepetitionStorage, currentDate: @escaping @Sendable () -> Date
 | `record(id:)` | `RecallRecord` | Current progress. Throws `RecallSchedulerError.recordNotFound(id:)` if unknown. |
 | `reset(id:)` | `RecallRecord` (discardable) | Clears progress, due now. Throws `recordNotFound` if unknown. |
 | `remove(id:)` | `Void` | Deletes progress. No-op if unknown. Call when content is deleted. |
+| `progress()` | `RecallProgress` | Counts of new / learning / mature / due items. |
+| `forecast(days: = 7, calendar: = .current)` | `[ReviewForecastDay]` | Items due per day, starting with today (today includes overdue). `[]` if `days <= 0`. |
+
+### Statistics types
+
+Both are `Sendable, Hashable`, read-only, computed from the records only (there is no review history).
+
+- `RecallProgress`: `totalCount`, `newCount` (never reviewed), `learningCount` (reviewed, `interval < 21`), `matureCount` (`interval >= 21`, see `RecallProgress.matureInterval`), `matureFraction` (`Double`, 0...1, 0 when empty), `dueCount`. `newCount + learningCount + matureCount == totalCount`.
+- `ReviewForecastDay`: `date` (start of day), `dueCount`.
 
 ### `EaseScore` (SM-2 scale, `Int` raw value)
 
@@ -142,6 +151,7 @@ After a review with score `q`:
 - Only registered items appear in `dueRecords`, `nextDueRecord`, `dueCount`. `schedule` alone registers an item, but it will not be in the queue before its first review.
 - Make reviews through `schedule`; never build or save a modified `RecallRecord` yourself to "review" an item.
 - In tests, inject a clock: `RecallScheduler(storage: InMemoryRepetitionStorage(), currentDate: { fixedDate })`.
+- `forecast` splits days in the `calendar` you pass (default `.current`). In tests pass a calendar with a fixed `timeZone` together with a fixed `currentDate`.
 - Custom `update(id:_:)` must read, transform and save as one atomic step (an actor method without `await` between read and write), otherwise concurrent reviews are lost. The returned record must keep the same `id`.
 
 ## Common mistakes
@@ -154,4 +164,5 @@ After a review with score `q`:
 | Expecting `record(id:)` to return `nil` for an unknown ID | It throws `RecallSchedulerError.recordNotFound(id:)`; use `register` first or catch the error. |
 | Assigning `record.interval = …` or `record.nextReviewDate = …` | Properties are read-only outside the module; use `schedule`, `reset` or `remove`. |
 | Expecting a passing score on a not-yet-due item to move it forward | Early passing reviews are ignored by design. |
+| Building a streak or "reviewed today" from `RecallRecord.lastReviewDate` | A later review overwrites it; RecallKit keeps no history, so track study days in your app. |
 | Reading `nextReviewDate()` as "the future" | It can be in the past when items are already due; check `dueCount()` first. |

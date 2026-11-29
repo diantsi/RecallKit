@@ -14,12 +14,15 @@ final class ContentViewModel {
 
     private(set) var card: RecallRecord?
     private(set) var message = ""
-
+    private(set) var progress: RecallProgress?
+    private(set) var forecast: [ReviewForecastDay] = []
+    
     private let scheduler = RecallScheduler(storage: InMemoryRepetitionStorage())
 
     func load() async {
         try? await scheduler.register(ids: Array(words.keys))
         card = try? await scheduler.nextDueRecord()
+        await loadStatistics()
     }
 
     func rate(_ score: EaseScore) async {
@@ -28,5 +31,11 @@ final class ContentViewModel {
         else { return }
         message = "“\(card.id)” next review in \(updated.interval) day(s)"
         self.card = try? await scheduler.nextDueRecord()
+        await loadStatistics()
+    }
+
+    private func loadStatistics() async {
+        progress = try? await scheduler.progress()
+        forecast = (try? await scheduler.forecast(days: 7)) ?? []
     }
 }

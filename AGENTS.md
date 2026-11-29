@@ -10,7 +10,7 @@ RecallKit is a Swift package for spaced repetition (SuperMemo SM-2). It stores o
 Sources/RecallKit/
   Scheduler/   RecallScheduler (public entry point), RecallSchedulerError
   Algorithms/  RecallAlgorithm (internal protocol), SM2Algorithm
-  Models/      RecallRecord, EaseScore
+  Models/      RecallRecord, EaseScore, RecallStatistics (RecallProgress, ReviewForecastDay)
   Storage/     RepetitionStorage protocol, JSONRepetitionStorage, InMemoryRepetitionStorage
 Tests/RecallKitTests/   Swift Testing suites, one file per type
 Examples/RecallDemo/    SwiftUI app using RecallKit (local package, path ../..)
