@@ -51,15 +51,19 @@ public final class RecallScheduler: Sendable {
 
     /// Starts tracking a new item, due immediately.
     ///
+    /// If `id` is already registered, its progress is kept and nothing changes.
+    ///
     /// - Parameter id: A stable identifier of your content.
     ///   You'll get it back in due records to find the content to present.
-    /// - Throws: ``RecallSchedulerError/recordAlreadyExists(id:)`` if `id` is already registered.
-    public func register(id: String) async throws {
+    /// - Returns: `true` if a new record was created, `false` if `id` was already registered.
+    @discardableResult
+    public func register(id: String) async throws -> Bool {
         guard try await storage.record(id: id) == nil else {
-            throw RecallSchedulerError.recordAlreadyExists(id: id)
+            return false
         }
         let record = RecallRecord(id: id, nextReviewDate: currentDate())
         try await storage.save(record: record)
+        return true
     }
 
     /// Starts tracking new items, due immediately.

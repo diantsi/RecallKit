@@ -9,6 +9,4 @@
 public enum RecallSchedulerError: Error, Equatable, Sendable {
     /// No record with this identifier is registered.
     case recordNotFound(id: String)
-    /// A record with this identifier is already registered.
-    case recordAlreadyExists(id: String)
 }

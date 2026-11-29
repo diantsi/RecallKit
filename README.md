@@ -73,27 +73,93 @@ if let record = try await scheduler.nextDueRecord() {
 
 `EaseScore` follows the SM-2 0–5 scale:
 
-| Score | Value | Result |
-|---|---|---|
-| `.blackout` | 0 | Failed: streak resets, item returns the next day |
-| `.failure` | 1 | Failed |
-| `.dificult` | 2 | Failed |
-| `.hesitate` | 3 | Passed: interval grows |
-| `.good` | 4 | Passed |
-| `.perfect` | 5 | Passed |
+| Score | Value | When to use | Recall |
+|---|---|---|---|
+| `.blackout` | 0 | The learner didn't remember the item at all | Failed | 
+| `.failure` | 1 | Wrong answer, but the correct one felt familiar once shown | Failed |
+| `.dificult` | 2 | Wrong answer, but the correct one seemed easy once shown | Failed |
+| `.hesitate` | 3 | Correct answer recalled with serious difficulty | Passed |
+| `.good` | 4 | Correct answer after some hesitation | Passed |
+| `.perfect` | 5 | Correct answer recalled instantly | Passed | 
 
-### Other scheduler methods
+- **Failed** (0–2): the repetition streak resets to 0 and the item comes back the next day.
+- **Passed** (3–5): the interval grows: 1 day after the first successful review, 6 days after the second, then the previous interval × ease factor.
+- The ease factor starts at 2.5 and never drops below 1.3. A higher ease factor means the interval grows faster.
+
+## Scheduler methods
+
+### `register(id:)`
+
+Starts tracking a single new item, due immediately. Like `register(ids:)`, it skips an already registered ID and keeps its progress. Returns `true` if a new record was created, `false` otherwise; the result can be ignored.
 
 ```swift
-let due = try await scheduler.dueRecords(limit: 20)   // due items, most overdue first
-let count = try await scheduler.dueCount()             // number of due items
-let date = try await scheduler.nextReviewDate()        // earliest review date, e.g. for a reminder
-let record = try await scheduler.record(id: "apple")   // current progress of an item
-try await scheduler.reset(id: "apple")                 // clear progress, due immediately
-try await scheduler.remove(id: "apple")                // stop tracking an item
+try await scheduler.register(id: "apple")
+
+let isNew = try await scheduler.register(id: "apple") // false
 ```
 
-`record`, `reset` and `register(id:)` throw `RecallSchedulerError.recordNotFound` / `.recordAlreadyExists` for unknown or duplicate IDs; storage errors are passed through.
+### `dueRecords(limit:)`
+
+Returns the items due for review now, most overdue first. `limit` defaults to 20. Use it to build a review session.
+
+```swift
+let session = try await scheduler.dueRecords(limit: 10)
+```
+
+### `nextDueRecord()`
+
+Returns the single most overdue item, or `nil` if nothing is due. Use it to show cards one by one.
+
+```swift
+if let record = try await scheduler.nextDueRecord() { ... }
+```
+
+### `dueCount()`
+
+Returns how many items are due right now, e.g. for a badge or a "10 cards to review" label.
+
+```swift
+let count = try await scheduler.dueCount()
+```
+
+### `nextReviewDate()`
+
+Returns the earliest review date among all items, or `nil` if there are none. Use it to schedule a reminder notification. If some items are already due, the date is in the past.
+
+```swift
+if let date = try await scheduler.nextReviewDate() {
+    // schedule a local notification for `date`
+}
+```
+
+### `record(id:)`
+
+Returns an item's current progress: `nRepetitions`, `interval`, `easeFactor`, `lastReviewDate` and `nextReviewDate`. Throws `RecallSchedulerError.recordNotFound` if the ID isn't registered.
+
+```swift
+let record = try await scheduler.record(id: "apple")
+print("Next review: \(record.nextReviewDate)")
+```
+
+### `reset(id:)`
+
+Clears an item's progress, as if it had just been registered, and makes it due immediately. Returns the new record. Throws `RecallSchedulerError.recordNotFound` if the ID isn't registered.
+
+```swift
+try await scheduler.reset(id: "apple")
+```
+
+### `remove(id:)`
+
+Stops tracking an item and deletes its progress. Does nothing if the ID isn't registered. Call it when the content is deleted from your app.
+
+```swift
+try await scheduler.remove(id: "apple")
+```
+
+Errors thrown by the storage (e.g. a file that can't be read or written) are passed through unchanged by all methods.
+
+## Storage
 
 ### Storage options
 
