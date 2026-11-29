@@ -133,19 +133,22 @@ public final class RecallScheduler: Sendable {
 
     /// Records a review result and schedules the item's next review.
     ///
+    /// If `id` isn't registered yet, the item is registered and this review counts as its first one.
+    ///
     /// - Parameters:
     ///   - id: The identifier of the reviewed item.
     ///   - score: How well the learner recalled the item.
     /// - Returns: The updated record.
-    /// - Throws: ``RecallSchedulerError/recordNotFound(id:)`` if `id` isn't registered.
     @discardableResult
     public func shedule(id: String, score: EaseScore) async throws
         -> RecallRecord {
-        let current = try await record(id: id)
+        let now = currentDate()
+        let current = try await storage.record(id: id)
+            ?? RecallRecord(id: id, nextReviewDate: now)
         let updated = algorithm.schedule(
             record: current,
             easeScore: score,
-            reviewDate: currentDate()
+            reviewDate: now
         )
         try await storage.save(record: updated)
         return updated
