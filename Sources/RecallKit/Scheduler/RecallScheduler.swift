@@ -17,7 +17,7 @@ import Foundation
 /// try await scheduler.register(ids: deck.cards.map(\.id))
 ///
 /// while let record = try await scheduler.nextDueRecord() {
-///     try await scheduler.shedule(id: record.id, score: score)
+///     try await scheduler.schedule(id: record.id, score: score)
 /// }
 /// ```
 ///
@@ -151,7 +151,7 @@ public final class RecallScheduler: Sendable {
     ///   - score: How well the learner recalled the item.
     /// - Returns: The updated record.
     @discardableResult
-    public func shedule(id: String, score: EaseScore) async throws
+    public func schedule(id: String, score: EaseScore) async throws
         -> RecallRecord {
         let now = currentDate()
         let algorithm = algorithm
@@ -168,5 +168,4 @@ public final class RecallScheduler: Sendable {
             )
         }
     }
-
 }

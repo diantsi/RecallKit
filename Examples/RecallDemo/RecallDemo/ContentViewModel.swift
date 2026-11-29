@@ -24,7 +24,7 @@ final class ContentViewModel {
 
     func rate(_ score: EaseScore) async {
         guard let card,
-              let updated = try? await scheduler.shedule(id: card.id, score: score)
+              let updated = try? await scheduler.schedule(id: card.id, score: score)
         else { return }
         message = "“\(card.id)” next review in \(updated.interval) day(s)"
         self.card = try? await scheduler.nextDueRecord()

@@ -55,10 +55,10 @@ Use stable IDs from your own content. Already registered IDs are skipped, so it'
 try await scheduler.register(ids: cards.map(\.id))
 ```
 
-Registering is what puts new items into the review queue (`nextDueRecord`, `dueRecords`). If your app picks items to show on its own, you can skip it: `shedule` registers an unknown ID automatically and counts the call as its first review.
+Registering is what puts new items into the review queue (`nextDueRecord`, `dueRecords`). If your app picks items to show on its own, you can skip it: `schedule` registers an unknown ID automatically and counts the call as its first review.
 
 ```swift
-try await scheduler.shedule(id: "apple", score: .good) // works without register
+try await scheduler.schedule(id: "apple", score: .good) // works without register
 ```
 
 ### 3. Review due items
@@ -66,7 +66,7 @@ try await scheduler.shedule(id: "apple", score: .good) // works without register
 ```swift
 if let record = try await scheduler.nextDueRecord() {
     // Show the content for `record.id`, then rate the answer:
-    let updated = try await scheduler.shedule(id: record.id, score: .good)
+    let updated = try await scheduler.schedule(id: record.id, score: .good)
     print("Next review in \(updated.interval) day(s)")
 }
 ```
@@ -77,7 +77,7 @@ if let record = try await scheduler.nextDueRecord() {
 |---|---|---|---|
 | `.blackout` | 0 | The learner didn't remember the item at all | Failed | 
 | `.failure` | 1 | Wrong answer, but the correct one felt familiar once shown | Failed |
-| `.dificult` | 2 | Wrong answer, but the correct one seemed easy once shown | Failed |
+| `.difficult` | 2 | Wrong answer, but the correct one seemed easy once shown | Failed |
 | `.hesitate` | 3 | Correct answer recalled with serious difficulty | Passed |
 | `.good` | 4 | Correct answer after some hesitation | Passed |
 | `.perfect` | 5 | Correct answer recalled instantly | Passed | 
