@@ -41,8 +41,8 @@ public struct RecallRecord: Sendable, Codable, Hashable, Identifiable {
     ///
     /// - Parameters:
     ///   - id: The identifier of your content.
-    ///   - nRepetitions: The number of consecutive successful reviews.
-    ///   - interval: The current interval, in days.
+    ///   - nRepetitions: The number of consecutive successful reviews, `0` or higher.
+    ///   - interval: The current interval, in days, `1` or higher.
     ///   - easeFactor: The interval growth multiplier, `1.3` or higher.
     ///   - lastReviewDate: The date of the last review, or `nil` if never reviewed.
     ///   - nextReviewDate: The date the item becomes due.
@@ -55,9 +55,9 @@ public struct RecallRecord: Sendable, Codable, Hashable, Identifiable {
         nextReviewDate: Date = .now
     ) {
         self.id = id
-        self.nRepetitions = nRepetitions
-        self.interval = interval
-        self.easeFactor = easeFactor
+        self.nRepetitions = max(0, nRepetitions)
+        self.interval = max(1, interval)
+        self.easeFactor = easeFactor.isFinite ? max(1.3, easeFactor) : 2.5
         self.lastReviewDate = lastReviewDate
         self.nextReviewDate = nextReviewDate
     }

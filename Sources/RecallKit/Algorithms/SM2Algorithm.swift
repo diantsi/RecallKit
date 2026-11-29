@@ -17,6 +17,7 @@ struct SM2Algorithm: RecallAlgorithm, Sendable {
         reviewDate: Date
     ) -> RecallRecord {
         let easeScore = easeScore.rawValue
+        let easeInHundredths = Int((record.easeFactor * 100).rounded())
         var newRecord = record
         newRecord.lastReviewDate = reviewDate
 
@@ -30,16 +31,14 @@ struct SM2Algorithm: RecallAlgorithm, Sendable {
             case 1:
                 newRecord.interval = 6
             default:
-                newRecord.interval = Int(
-                    ceil(Double(record.interval) * newRecord.easeFactor)
-                )
+                newRecord.interval = (record.interval * easeInHundredths + 99) / 100
             }
             newRecord.nRepetitions += 1
         }
 
-        let diff = Double(5 - easeScore)
-        let newEF = record.easeFactor + (0.1 - diff * (0.08 + diff * 0.02))
-        newRecord.easeFactor = max(1.3, newEF)
+        let diff = 5 - easeScore
+        let newEaseInHundredths = easeInHundredths + 10 - diff * (8 + diff * 2)
+        newRecord.easeFactor = Double(max(130, newEaseInHundredths)) / 100
 
         newRecord.nextReviewDate =
             Calendar.current.date(
