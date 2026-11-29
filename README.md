@@ -14,7 +14,7 @@ A Swift package for spaced repetition. RecallKit tracks which items a learner sh
 ## Requirements
 
 - iOS 16.0+ / macOS 13.0+
-- Swift 6.4+ (Xcode with Swift 6.4 toolchain)
+- Swift 6.2+ (Xcode 26 or later)
 
 ## Installation
 

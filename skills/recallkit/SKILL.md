@@ -9,7 +9,7 @@ RecallKit decides **when** each item should be reviewed. It does not store your 
 
 ## Installation
 
-Swift Package Manager, Swift 6.4+, iOS 16.0+ / macOS 13.0+:
+Swift Package Manager, Swift 6.2+ (Xcode 26+), iOS 16.0+ / macOS 13.0+:
 
 ```swift
 dependencies: [

@@ -18,7 +18,7 @@ Examples/PlainDemo/     The same app without RecallKit, for comparison
 skills/recallkit/       Agent Skill for framework users
 ```
 
-Requirements: Swift 6.4 toolchain, iOS 16+ / macOS 13+. No runtime dependencies; SwiftLint is only a build plugin.
+Requirements: Swift 6.2+ toolchain (Xcode 26 or later), iOS 16+ / macOS 13+. No runtime dependencies; SwiftLint is only a build plugin.
 
 ## Build and test
 
