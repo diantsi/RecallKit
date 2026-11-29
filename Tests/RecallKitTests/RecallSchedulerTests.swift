@@ -28,10 +28,12 @@ import Testing
     }
 
     @Test func scheduleKeepsExistingProgress() async throws {
-        let scheduler = makeScheduler()
+        let storage = InMemoryRepetitionStorage()
+        let first = try await makeScheduler(storage).shedule(id: "apple", score: .good)
 
-        try await scheduler.shedule(id: "apple", score: .good)
-        let second = try await scheduler.shedule(id: "apple", score: .good)
+        let dueDate = first.nextReviewDate
+        let laterScheduler = RecallScheduler(storage: storage, currentDate: { dueDate })
+        let second = try await laterScheduler.shedule(id: "apple", score: .good)
 
         #expect(second.nRepetitions == 2)
         #expect(second.interval == 6)

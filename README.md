@@ -7,7 +7,7 @@ A Swift package for spaced repetition. RecallKit tracks which items a learner sh
 - **SM-2 scheduling.** Review intervals grow after successful recalls and reset after failed ones.
 - **`RecallScheduler`.** One entry point to register items, fetch due items, record reviews, and reset or remove progress.
 - **Built-in storage:**
-  - `JSONRepetitionStorage` persists records to a JSON file (Application Support by default).
+  - `JSONRepetitionStorage` persists records to a JSON file (Application Support by default). Create one instance per file and share it.
   - `InMemoryRepetitionStorage` for tests and SwiftUI previews.
 - **Custom storage.** Conform to `RepetitionStorage` to keep records in SwiftData, Core Data, a server, etc.
 - **Swift Concurrency.** Async API, `Sendable` types, actor-based storages.
@@ -85,6 +85,7 @@ if let record = try await scheduler.nextDueRecord() {
 - **Failed** (0–2): the repetition streak resets to 0 and the item comes back the next day.
 - **Passed** (3–5): the interval grows: 1 day after the first successful review, 6 days after the second, then the previous interval × ease factor.
 - The ease factor starts at 2.5 and never drops below 1.3. A higher ease factor means the interval grows faster.
+- **Reviewing before an item is due** with a passing score leaves its schedule unchanged. A failing score still resets the item.
 
 ## Scheduler methods
 
@@ -182,13 +183,13 @@ actor MyStorage: RepetitionStorage {
     func allRecords() async throws -> [RecallRecord] { ... }
     func save(record: RecallRecord) async throws { ... }
     func save(records: [RecallRecord]) async throws { ... }
-    func getDue(at date: Date, limit: Int) async throws -> [RecallRecord] { ... }
     func delete(id: String) async throws { ... }
     func deleteAll() async throws { ... }
+    func update(id: String, _ transform: @Sendable (RecallRecord?) throws -> RecallRecord) async throws -> RecallRecord { ... }
 }
 ```
 
-`getDue` must return records ordered by `nextReviewDate` (earliest first, ties broken by `id`).
+`getDue(at:limit:)` is optional: by default RecallKit filters and sorts `allRecords()` itself, which is fast enough for a few thousand records. Implement it only to query your database directly; it must then return records ordered by `nextReviewDate` (earliest first, ties broken by `id`).
 
 ## Examples
 

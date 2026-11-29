@@ -139,6 +139,13 @@ public final class RecallScheduler: Sendable {
     ///
     /// If `id` isn't registered yet, the item is registered and this review counts as its first one.
     ///
+    /// If the item isn't due yet, a passing score (``EaseScore/hesitate`` or higher) leaves
+    /// the record unchanged.
+    /// A failing score still resets the item.
+    ///
+    /// The review is saved with ``RepetitionStorage/update(id:_:)``, so concurrent reviews
+    /// of the same item don't overwrite each other.
+    ///
     /// - Parameters:
     ///   - id: The identifier of the reviewed item.
     ///   - score: How well the learner recalled the item.
@@ -147,15 +154,19 @@ public final class RecallScheduler: Sendable {
     public func shedule(id: String, score: EaseScore) async throws
         -> RecallRecord {
         let now = currentDate()
-        let current = try await storage.record(id: id)
-            ?? RecallRecord(id: id, nextReviewDate: now)
-        let updated = algorithm.schedule(
-            record: current,
-            easeScore: score,
-            reviewDate: now
-        )
-        try await storage.save(record: updated)
-        return updated
+        let algorithm = algorithm
+        return try await storage.update(id: id) { stored in
+            let current = stored ?? RecallRecord(id: id, nextReviewDate: now)
+            let isPassing = score.rawValue >= 3
+            if isPassing && now < current.nextReviewDate {
+                return current
+            }
+            return algorithm.schedule(
+                record: current,
+                easeScore: score,
+                reviewDate: now
+            )
+        }
     }
 
 }

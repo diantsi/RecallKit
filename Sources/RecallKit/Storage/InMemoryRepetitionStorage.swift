@@ -50,4 +50,13 @@ public actor InMemoryRepetitionStorage: RepetitionStorage {
     public func deleteAll() async throws {
         records.removeAll()
     }
+
+    public func update(
+        id: String,
+        _ transform: @Sendable (RecallRecord?) throws -> RecallRecord
+    ) async throws -> RecallRecord {
+        let updated = try transform(records[id])
+        records[updated.id] = updated
+        return updated
+    }
 }

@@ -10,8 +10,12 @@ import Foundation
 /// A ``RepetitionStorage`` that persists records to a JSON file.
 ///
 /// The file is read on first access and cached; every change rewrites it atomically.
-/// Methods throw if the file contains invalid data or can't be written.
 /// Suits collections of up to a few thousand records.
+///
+/// - Important: Create one instance per file and share it across your app, for example
+///   by creating the ``RecallScheduler`` once in your `App` and passing it to your views.
+///   Each instance keeps its own cache, so two instances for the same file
+///   overwrite each other's changes. Sharing a file with an app extension isn't supported.
 public actor JSONRepetitionStorage: RepetitionStorage {
     /// The location of the JSON file.
     nonisolated public let fileURL: URL
@@ -82,6 +86,19 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         try update(records)
     }
 
+    public func update(
+        id: String,
+        _ transform: @Sendable (RecallRecord?) throws -> RecallRecord
+    ) async throws -> RecallRecord {
+        var records = try load()
+        let current = records[id]
+        let updated = try transform(current)
+        guard updated != current else { return updated }
+        records[updated.id] = updated
+        try update(records)
+        return updated
+    }
+
     private func load() throws -> [String: RecallRecord] {
         if let cache {
             return cache
@@ -89,7 +106,7 @@ public actor JSONRepetitionStorage: RepetitionStorage {
         let data: Data
         do {
             data = try Data(contentsOf: fileURL)
-        } catch {
+        } catch CocoaError.fileReadNoSuchFile {
             cache = [:]
             return [:]
         }
