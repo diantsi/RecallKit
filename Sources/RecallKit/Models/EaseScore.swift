@@ -1,5 +1,5 @@
 //
-//  EaseRating.swift
+//  EaseScore.swift
 //  RecallKit
 //
 //  Created by Діана Цісарук on 21.11.2026.
