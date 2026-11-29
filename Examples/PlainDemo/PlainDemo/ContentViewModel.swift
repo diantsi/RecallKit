@@ -16,7 +16,6 @@ struct Card: Identifiable {
     var nextReviewDate = Date.now
 }
 
-
 @Observable
 final class ContentViewModel {
     let words = ["apple": "яблуко", "book": "книга", "cat": "кіт", "sun": "сонце"]
@@ -76,4 +75,3 @@ final class ContentViewModel {
         return new
     }
 }
-

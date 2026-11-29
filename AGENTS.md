@@ -27,7 +27,12 @@ swift build
 swift test
 ```
 
-- SwiftLint runs automatically as a build plugin (`SwiftLintBuildToolPlugin`, config in `.swiftlint.yml`). Lint violations appear as warnings in `swift build` output; there is no separate `swiftlint` command to run. A change is done only when it builds **without new warnings**.
+- SwiftLint runs automatically as a build plugin (`SwiftLintBuildToolPlugin`, config in `.swiftlint.yml`). Lint violations appear as warnings in `swift build` output. A change is done only when it builds **without new warnings**.
+- The plugin lints only the package targets. If you touched `Examples/`, lint the whole repository with the binary the plugin downloaded (`--strict` turns warnings into errors):
+
+  ```bash
+  "$(find .build/artifacts -name swiftlint -type f -perm +111 | head -1)" lint --strict
+  ```
 - Run a single suite or test: `swift test --filter SM2Tests` or `swift test --filter RecallSchedulerTests/scheduleKeepsExistingProgress`.
 - If you touched public API, also build the demo app:
 
@@ -39,6 +44,12 @@ swift test
 
   ```bash
   agentskills validate skills/recallkit
+  ```
+
+- If you touched DocC comments, build the documentation and fix every warning (broken symbol links show up here):
+
+  ```bash
+  xcodebuild docbuild -scheme RecallKit -destination 'platform=macOS' -skipPackagePluginValidation
   ```
 
 ## Code rules
@@ -64,11 +75,25 @@ Update all of these in the same change:
 
 1. DocC comments in `Sources/`.
 2. `README.md` (usage, method list, algorithm section).
-3. `skills/recallkit/SKILL.md` (API tables, rules, common mistakes) and run `agentskills validate skills/recallkit`.
+3. `skills/recallkit/SKILL.md` (API tables, the "do not invent" list, rules, common mistakes) and run `agentskills validate skills/recallkit`.
 4. `Examples/RecallDemo` if it uses the changed API.
 5. Tests.
 
-The package has no released version yet, so renaming or removing API is allowed without deprecation shims. Once a version tag is published, follow semantic versioning: breaking changes need a major version, and renamed API should keep a `@available(*, deprecated, renamed:)` alias until then.
+## Versioning and releases
+
+Releases are git tags in semantic versioning, without a `v` prefix (`1.0.0`). SPM has no central registry: a release is just a tag pushed to GitHub.
+
+- Before the first tag is pushed, renaming or removing API is allowed without deprecation shims.
+- After that: PATCH for fixes, MINOR for new API, MAJOR for breaking changes. Renamed API keeps a `@available(*, deprecated, renamed:)` alias until the next major version.
+- A published tag is never moved or deleted; publish a new version instead.
+
+To release, after `swift build`, `swift test` and the checks above pass on `main`:
+
+1. Set `metadata.version` in `skills/recallkit/SKILL.md` and the version in the README installation snippet.
+2. `git tag <version>` and `git push origin <version>`.
+3. Create a GitHub Release for the tag with the list of changes.
+
+Only the maintainer pushes tags and creates releases; agents prepare the commit and stop.
 
 ## Commits
 

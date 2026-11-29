@@ -11,6 +11,7 @@ A Swift package for spaced repetition. RecallKit tracks which items a learner sh
   - `InMemoryRepetitionStorage` for tests and SwiftUI previews.
 - **Custom storage.** Conform to `RepetitionStorage` to keep records in SwiftData, Core Data, a server, etc.
 - **Swift Concurrency.** Async API, `Sendable` types, actor-based storages.
+
 ## Requirements
 
 - iOS 16.0+ / macOS 13.0+
@@ -204,3 +205,21 @@ The `Examples` folder contains two SwiftUI apps:
 
 - `RecallDemo` — a flashcard app built with RecallKit.
 - `PlainDemo` — the same app without the framework, for comparison.
+
+## Documentation
+
+Every public symbol has DocC documentation. In Xcode, Option-click a symbol for Quick Help, or choose **Product → Build Documentation** to open the full reference.
+
+## For AI agents
+
+RecallKit ships an [Agent Skill](https://agentskills.io) in `skills/recallkit/SKILL.md`, so coding agents use the real API instead of guessing. Install it into your project:
+
+```bash
+npx skills add https://github.com/diantsi/RecallKit --skill recallkit
+```
+
+Or copy `skills/recallkit` into your agent's skills folder, e.g. `.claude/skills/` for Claude Code or `.agents/skills/` for Codex.
+
+## License
+
+RecallKit is available under the MIT license. See [LICENSE](LICENSE).

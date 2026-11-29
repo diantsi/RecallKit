@@ -30,4 +30,3 @@ final class ContentViewModel {
         self.card = try? await scheduler.nextDueRecord()
     }
 }
-

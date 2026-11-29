@@ -56,6 +56,7 @@ public final class RecallScheduler: Sendable {
     /// - Parameter id: A stable identifier of your content.
     ///   You'll get it back in due records to find the content to present.
     /// - Returns: `true` if a new record was created, `false` if `id` was already registered.
+    /// - Throws: Any error thrown by the storage.
     @discardableResult
     public func register(id: String) async throws -> Bool {
         guard try await storage.record(id: id) == nil else {
@@ -72,6 +73,7 @@ public final class RecallScheduler: Sendable {
     /// on every launch to sync with your content.
     ///
     /// - Parameter ids: Stable identifiers of your content.
+    /// - Throws: Any error thrown by the storage.
     public func register(ids: [String]) async throws {
         let knownRecords = try await storage.allRecords()
         var knownIds = Set(knownRecords.map(\.id))
@@ -85,12 +87,19 @@ public final class RecallScheduler: Sendable {
     }
     
     /// Stops tracking an item and deletes its progress.
+    ///
+    /// Does nothing if `id` isn't registered. Call it when the content is deleted from your app.
+    ///
+    /// - Parameter id: The identifier of the item to remove.
+    /// - Throws: Any error thrown by the storage.
     public func remove(id: String) async throws {
         try await storage.delete(id: id)
     }
 
     /// Returns an item's current record.
     ///
+    /// - Parameter id: The identifier of the item.
+    /// - Returns: The item's current progress.
     /// - Throws: ``RecallSchedulerError/recordNotFound(id:)`` if `id` isn't registered.
     public func record(id: String) async throws -> RecallRecord {
         guard let record = try await storage.record(id: id) else {
@@ -101,6 +110,7 @@ public final class RecallScheduler: Sendable {
 
     /// Clears an item's progress, as if it had just been registered.
     ///
+    /// - Parameter id: The identifier of the item to reset.
     /// - Returns: The new record, due immediately.
     /// - Throws: ``RecallSchedulerError/recordNotFound(id:)`` if `id` isn't registered.
     @discardableResult
@@ -113,24 +123,37 @@ public final class RecallScheduler: Sendable {
 
     /// Returns the items due for review now, most overdue first.
     ///
+    /// Records are ordered by ``RecallRecord/nextReviewDate``, ties broken by ``RecallRecord/id``.
+    ///
     /// - Parameter limit: The maximum number of records to return.
+    /// - Returns: Up to `limit` due records, or an empty array if `limit` is `0` or less.
+    /// - Throws: Any error thrown by the storage.
     public func dueRecords(limit: Int = 20) async throws -> [RecallRecord] {
         try await storage.getDue(at: currentDate(), limit: limit)
     }
 
-    /// Returns the most overdue item, or `nil` if nothing is due.
+    /// Returns the most overdue item.
+    ///
+    /// - Returns: The first record of ``dueRecords(limit:)``, or `nil` if nothing is due.
+    /// - Throws: Any error thrown by the storage.
     public func nextDueRecord() async throws -> RecallRecord? {
         try await dueRecords(limit: 1).first
     }
 
     /// Returns the number of items due for review now.
+    ///
+    /// - Returns: The number of records whose ``RecallRecord/nextReviewDate`` has passed.
+    /// - Throws: Any error thrown by the storage.
     public func dueCount() async throws -> Int {
         try await storage.getDue(at: currentDate(), limit: .max).count
     }
 
-    /// Returns the earliest next review date among all items, or `nil` if there are none.
+    /// Returns the earliest next review date among all items.
     ///
     /// Use it to schedule a reminder. If some items are already due, the date is in the past.
+    ///
+    /// - Returns: The earliest ``RecallRecord/nextReviewDate``, or `nil` if there are no items.
+    /// - Throws: Any error thrown by the storage.
     public func nextReviewDate() async throws -> Date? {
         try await storage.allRecords().map(\.nextReviewDate).min()
     }
@@ -150,6 +173,7 @@ public final class RecallScheduler: Sendable {
     ///   - id: The identifier of the reviewed item.
     ///   - score: How well the learner recalled the item.
     /// - Returns: The updated record.
+    /// - Throws: Any error thrown by the storage.
     @discardableResult
     public func schedule(id: String, score: EaseScore) async throws
         -> RecallRecord {

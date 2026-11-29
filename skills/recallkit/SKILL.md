@@ -1,11 +1,16 @@
 ---
 name: recallkit
 description: RecallKit is a Swift package (iOS 16+/macOS 13+) for spaced repetition with the SuperMemo SM-2 algorithm. It stores only review progress keyed by your content's string ID and tells you which items are due and when. Use it when building flashcards, vocabulary, quiz or any "review later" feature in a Swift/SwiftUI app, when code imports RecallKit or uses RecallScheduler, EaseScore, RecallRecord or RepetitionStorage, or when the user asks to schedule reviews, show due cards, or persist learning progress.
+license: MIT
+metadata:
+  version: "1.0.0"
 ---
 
 # RecallKit
 
 RecallKit decides **when** each item should be reviewed. It does not store your content: every item is a `RecallRecord` linked to your data by a stable `String` ID. All work goes through one class, `RecallScheduler`.
+
+The public API is only what this file lists: `RecallScheduler`, `EaseScore`, `RecallRecord`, `RecallSchedulerError`, `RepetitionStorage`, `JSONRepetitionStorage` and `InMemoryRepetitionStorage`. Do not invent other APIs: there is no `RecallScheduler.shared` singleton, no `Card`/`Deck`/`Flashcard` type, no `review(_:)` or `answer(_:)` method (use `schedule(id:score:)`), no completion-handler or Combine variants, and no way to choose another algorithm.
 
 ## Installation
 
